@@ -11,6 +11,11 @@
 
 static uint32_t framebuffer[W_WIDTH * W_HEIGHT];
 
+void clear_framebuffer(uint32_t *framebuffer, uint32_t color) {
+    for (uint32_t i = 0; i < W_WIDTH * W_HEIGHT; i++) {
+        framebuffer[i] = color;
+    }
+}
 void put_pixel(uint32_t *framebuffer, uint32_t x, uint32_t y, uint32_t color) {
     if ((x >= W_WIDTH) || (y >= W_HEIGHT)) return;
     if ((x < 0) || (y < 0)) return;
@@ -149,11 +154,7 @@ int main(void) {
             }
         }
 
-        for (int y = 0; y < W_HEIGHT; y++) {
-            for (int x = 0; x < W_WIDTH; x++) {
-                put_pixel(framebuffer, x, y, 0x000000);
-            }
-        }
+        clear_framebuffer(framebuffer, 0x000000);
 
         // int ax = 7, ay = 3;
         // int bx = 12, by = 37;
