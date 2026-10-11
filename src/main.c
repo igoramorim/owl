@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -5,8 +6,8 @@
 
 #include <SDL3/SDL.h>
 
-#define W_WIDTH 128
-#define W_HEIGHT 128
+#define W_WIDTH 400
+#define W_HEIGHT 400
 #define FPS 60
 
 static uint32_t framebuffer[W_WIDTH * W_HEIGHT];
@@ -166,9 +167,16 @@ int main(void) {
 
         // draw_triangle(framebuffer, ax, ay, bx, by, cx, cy, 0xFF0000);
 
-        draw_triangle_fill(framebuffer, 7, 45, 35, 100, 45, 60, 0xFF0000);
-        draw_triangle_fill(framebuffer, 120, 35, 90, 5, 45, 110, 0x00FF00);
-        draw_triangle_fill(framebuffer, 115, 83, 80, 90, 85, 120, 0x0000FF);
+        // draw_triangle_fill(framebuffer, 7, 45, 35, 100, 45, 60, 0xFF0000);
+        // draw_triangle_fill(framebuffer, 120, 35, 90, 5, 45, 110, 0x00FF00);
+        // draw_triangle_fill(framebuffer, 115, 83, 80, 90, 85, 120, 0x0000FF);
+
+        double a = (45 * 3.1415 / 180.0) + (frame * 0.03);
+        double c = cos(a);
+        double s = sin(a);
+        int r = 50;
+
+        put_pixel(framebuffer, (W_WIDTH / 2) + r * c, (W_HEIGHT / 2) + r * s, 0xFF0000);
 
         // update texture with framebuffer data
         SDL_UpdateTexture(texture, NULL, framebuffer, W_WIDTH * sizeof(uint32_t));
