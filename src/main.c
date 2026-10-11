@@ -1,14 +1,13 @@
-#ifdef __APPLE__
-#define GL_SILENCE_DEPRECATION
-#endif
-
-#include <GLFW/glfw3.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#include <SDL3/SDL.h>
+
 #define W_WIDTH 128
 #define W_HEIGHT 128
+#define FPS 60
 
 static uint32_t framebuffer[W_WIDTH * W_HEIGHT];
 
@@ -102,33 +101,57 @@ void draw_triangle_fill(uint32_t *framebuffer, uint32_t ax, uint32_t ay, uint32_
 }
 
 int main(void) {
-    if (!glfwInit()) {
-        fprintf(stderr, "ERROR: init GLFW\n");
-        return -1;
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    SDL_Texture *texture;
+    SDL_Event event;
+
+    const double target_frame = 1.0 / FPS;
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "ERROR: SDL_Init: %s\n", SDL_GetError());
+        return 1;
     }
 
-    GLFWwindow *window = glfwCreateWindow(W_WIDTH, W_HEIGHT, "crender", NULL, NULL);
-    if (!window) {
-        fprintf(stderr, "ERROR: create GLFW window\n");
-        glfwTerminate();
-        return -1;
+    window = SDL_CreateWindow("crender", W_WIDTH, W_HEIGHT, 0);
+    if (window == NULL) {
+        fprintf(stderr, "ERROR: SDL_CreateWindow: %s\n", SDL_GetError());
+        SDL_Quit();
+        return 1;
     }
-    glfwMakeContextCurrent(window);
 
-    GLuint tex_id;
-    glGenTextures(1, &tex_id);
-    glBindTexture(GL_TEXTURE_2D, tex_id);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glEnable(GL_TEXTURE_2D);
+    renderer = SDL_CreateRenderer(window, NULL);
+    if (renderer == NULL) {
+        fprintf(stderr, "ERROR: SDL_CreateRenderer: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
 
-    while (!glfwWindowShouldClose(window)) {
-        glfwPollEvents();
+    texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, W_WIDTH, W_HEIGHT);
+    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+    if (texture == NULL) {
+        fprintf(stderr, "ERROR: SDL_CreateTexture: %s\n", SDL_GetError());
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+
+    bool is_running = true;
+    uint32_t frame = 1;
+    while (is_running) {
+        uint64_t start = SDL_GetPerformanceCounter();
+
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_QUIT) {
+                is_running = false;
+            }
+        }
 
         for (int y = 0; y < W_HEIGHT; y++) {
             for (int x = 0; x < W_WIDTH; x++) {
-                put_pixel(framebuffer, x, y, 0x000000FF);
+                put_pixel(framebuffer, x, y, 0x000000);
             }
         }
 
@@ -136,41 +159,37 @@ int main(void) {
         // int bx = 12, by = 37;
         // int cx = 62, cy = 53;
 
-        // draw_line(framebuffer, ax, ay, bx, by, 0xFF000FFF);
-        // draw_line(framebuffer, cx, cy, bx, by, 0x00FF00FF);
-        // draw_line(framebuffer, ax, ay, cx, cy, 0x0000FFFF);
+        // draw_line(framebuffer, ax, ay, bx, by, 0xFF000F);
+        // draw_line(framebuffer, cx, cy, bx, by, 0x00FF00);
+        // draw_line(framebuffer, ax, ay, cx, cy, 0x0000FF);
 
-        // draw_triangle(framebuffer, ax, ay, bx, by, cx, cy, 0xFF0000FF);
+        // draw_triangle(framebuffer, ax, ay, bx, by, cx, cy, 0xFF0000);
 
-        draw_triangle_fill(framebuffer, 7, 45, 35, 100, 45, 60, 0xFF0000FF);
-        draw_triangle_fill(framebuffer, 120, 35, 90, 5, 45, 110, 0xFFFFFFFF);
-        draw_triangle_fill(framebuffer, 115, 83, 80, 90, 85, 120, 0x00FF00FF);
+        draw_triangle_fill(framebuffer, 7, 45, 35, 100, 45, 60, 0xFF0000);
+        draw_triangle_fill(framebuffer, 120, 35, 90, 5, 45, 110, 0x00FF00);
+        draw_triangle_fill(framebuffer, 115, 83, 80, 90, 85, 120, 0x0000FF);
 
-        // put_pixel(framebuffer, ax, ay, 0xFFFFFFFF);
-        // put_pixel(framebuffer, bx, by, 0xFFFFFFFF);
-        // put_pixel(framebuffer, cx, cy, 0xFFFFFFFF);
+        // update texture with framebuffer data
+        SDL_UpdateTexture(texture, NULL, framebuffer, W_WIDTH * sizeof(uint32_t));
 
-        glClear(GL_COLOR_BUFFER_BIT);
-        glClearColor(0, 0, 0, 255);
+        // render texture and display
+        SDL_RenderClear(renderer);
+        SDL_RenderTexture(renderer, texture, NULL, NULL);
+        SDL_RenderPresent(renderer);
 
-        glBindTexture(GL_TEXTURE_2D, tex_id);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, W_WIDTH, W_HEIGHT, 0, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8, framebuffer);
+        uint64_t end = SDL_GetPerformanceCounter();
+        double elapsed = (double)(end - start) / (double)SDL_GetPerformanceFrequency();
+        if (elapsed < target_frame) {
+            SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.0));
+        }
 
-        glBegin(GL_QUADS);
-        glTexCoord2f(0.0, 1.0);
-        glVertex2f(-1.0, -1.0);
-        glTexCoord2f(1.0, 1.0);
-        glVertex2f(1.0, -1.0);
-        glTexCoord2f(1.0, 0.0);
-        glVertex2f(1.0, 1.0);
-        glTexCoord2f(0.0, 0.0);
-        glVertex2f(-1.0, 1.0);
-        glEnd();
-
-        glfwSwapBuffers(window);
+        frame++;
     }
 
-    glDeleteTextures(1, &tex_id);
-    glfwTerminate();
+    SDL_DestroyTexture(texture);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+
     return 0;
 }
