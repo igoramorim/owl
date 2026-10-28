@@ -174,9 +174,30 @@ int main(void) {
         double a = (45 * 3.1415 / 180.0) + (frame * 0.03);
         double c = cos(a);
         double s = sin(a);
-        int r = 50;
 
-        put_pixel(framebuffer, (W_WIDTH / 2) + r * c, (W_HEIGHT / 2) + r * s, 0xFF0000);
+        int center_x = W_WIDTH / 2;
+        int center_y = W_HEIGHT / 2;
+        int length = 50;
+
+        int ax = center_x;
+        int ay = center_y - length;
+        int ax_rot = center_x + (ax - center_x) * c - (ay - center_y) * s;
+        int ay_rot = center_y + (ax - center_x) * s + (ay - center_y) * c;
+
+        int bx = center_x - length;
+        int by = center_y + length;
+        int bx_rot = center_x + (bx - center_x) * c - (by - center_y) * s;
+        int by_rot = center_y + (bx - center_x) * s + (by - center_y) * c;
+
+        int cx = center_x + length;
+        int cy = center_y + length;
+        int cx_rot = center_x + (cx - center_x) * c - (cy - center_y) * s;
+        int cy_rot = center_y + (cx - center_x) * s + (cy - center_y) * c;
+
+        draw_triangle_fill(framebuffer, ax_rot, ay_rot, bx_rot, by_rot, cx_rot, cy_rot, 0xFF0000);
+        put_pixel(framebuffer, ax_rot, ay_rot, 0xFFFFFF);
+        put_pixel(framebuffer, bx_rot, by_rot, 0xFFFFFF);
+        put_pixel(framebuffer, cx_rot, cy_rot, 0xFFFFFF);
 
         // update texture with framebuffer data
         SDL_UpdateTexture(texture, NULL, framebuffer, W_WIDTH * sizeof(uint32_t));
