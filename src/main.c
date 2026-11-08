@@ -106,6 +106,33 @@ void draw_triangle_fill(uint32_t *framebuffer, uint32_t ax, uint32_t ay, uint32_
     }
 }
 
+void draw_circle(uint32_t *framebuffer, uint32_t cx, uint32_t cy, uint32_t r, uint32_t color) {
+    // https://en.wikipedia.org/wiki/Midpoint_circle_algorithm
+    int x = 0;
+    int y = r;
+    int p = 1 - r;
+
+    while (x < y) {
+        if (p < 0) { // inside the circle
+            p += 2 * x + 1;
+        } else {
+            y--;
+            p += 2 * x - 2 * y + 1;
+        }
+
+        put_pixel(framebuffer, cx + x, cy + y, color);
+        put_pixel(framebuffer, cx + x, cy - y, color);
+        put_pixel(framebuffer, cx - x, cy + y, color);
+        put_pixel(framebuffer, cx - x, cy - y, color);
+        put_pixel(framebuffer, cx + y, cy + x, color);
+        put_pixel(framebuffer, cx + y, cy - x, color);
+        put_pixel(framebuffer, cx - y, cy + x, color);
+        put_pixel(framebuffer, cx - y, cy - x, color);
+
+        x++;
+    }
+}
+
 int main(void) {
     SDL_Window *window;
     SDL_Renderer *renderer;
@@ -157,47 +184,11 @@ int main(void) {
 
         clear_framebuffer(framebuffer, 0x000000);
 
-        // int ax = 7, ay = 3;
-        // int bx = 12, by = 37;
-        // int cx = 62, cy = 53;
-
-        // draw_line(framebuffer, ax, ay, bx, by, 0xFF000F);
-        // draw_line(framebuffer, cx, cy, bx, by, 0x00FF00);
-        // draw_line(framebuffer, ax, ay, cx, cy, 0x0000FF);
-
-        // draw_triangle(framebuffer, ax, ay, bx, by, cx, cy, 0xFF0000);
-
-        // draw_triangle_fill(framebuffer, 7, 45, 35, 100, 45, 60, 0xFF0000);
-        // draw_triangle_fill(framebuffer, 120, 35, 90, 5, 45, 110, 0x00FF00);
-        // draw_triangle_fill(framebuffer, 115, 83, 80, 90, 85, 120, 0x0000FF);
-
-        double a = (45 * 3.1415 / 180.0) + (frame * 0.03);
-        double c = cos(a);
-        double s = sin(a);
-
         int center_x = W_WIDTH / 2;
         int center_y = W_HEIGHT / 2;
-        int length = 50;
+        put_pixel(framebuffer, center_x, center_y, 0xFFFFFF);
 
-        int ax = center_x;
-        int ay = center_y - length;
-        int ax_rot = center_x + (ax - center_x) * c - (ay - center_y) * s;
-        int ay_rot = center_y + (ax - center_x) * s + (ay - center_y) * c;
-
-        int bx = center_x - length;
-        int by = center_y + length;
-        int bx_rot = center_x + (bx - center_x) * c - (by - center_y) * s;
-        int by_rot = center_y + (bx - center_x) * s + (by - center_y) * c;
-
-        int cx = center_x + length;
-        int cy = center_y + length;
-        int cx_rot = center_x + (cx - center_x) * c - (cy - center_y) * s;
-        int cy_rot = center_y + (cx - center_x) * s + (cy - center_y) * c;
-
-        draw_triangle_fill(framebuffer, ax_rot, ay_rot, bx_rot, by_rot, cx_rot, cy_rot, 0xFF0000);
-        put_pixel(framebuffer, ax_rot, ay_rot, 0xFFFFFF);
-        put_pixel(framebuffer, bx_rot, by_rot, 0xFFFFFF);
-        put_pixel(framebuffer, cx_rot, cy_rot, 0xFFFFFF);
+        draw_circle(framebuffer, center_x, center_y, 100, 0xFF0000);
 
         // update texture with framebuffer data
         SDL_UpdateTexture(texture, NULL, framebuffer, W_WIDTH * sizeof(uint32_t));
