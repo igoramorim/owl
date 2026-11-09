@@ -152,6 +152,29 @@ void draw_circle(uint32_t *framebuffer, uint32_t cx, uint32_t cy, uint32_t r, ui
     }
 }
 
+void draw_circle_fill(uint32_t *framebuffer, uint32_t cx, uint32_t cy, uint32_t r, uint32_t color) {
+    // https://en.wikipedia.org/wiki/Midpoint_circle_algorithm
+    int x = 0;
+    int y = r;
+    int p = 1 - r;
+
+    while (x < y) {
+        if (p < 0) { // inside the circle
+            p += 2 * x + 1;
+        } else {
+            y--;
+            p += 2 * x - 2 * y + 1;
+        }
+
+        draw_line(framebuffer, cx + x, cy + y, cx - x, cy + y, color); // bottom
+        draw_line(framebuffer, cx + x, cy - y, cx - x, cy - y, color); // top
+        draw_line(framebuffer, cx + y, cy + x, cx - y, cy + x, color); // bottom inside
+        draw_line(framebuffer, cx + y, cy - x, cx - y, cy - x, color); // top inside
+
+        x++;
+    }
+}
+
 int main(void) {
     SDL_Window *window;
     SDL_Renderer *renderer;
@@ -207,7 +230,8 @@ int main(void) {
         int center_y = W_HEIGHT / 2;
         put_pixel(framebuffer, center_x, center_y, 0xFFFFFF);
 
-        draw_circle(framebuffer, center_x, center_y, 100, 0xFF0000);
+        draw_circle_fill(framebuffer, center_x, center_y, 100, 0xFF0000);
+        draw_circle(framebuffer, center_x, center_y, 80, 0xFFFFFF);
 
         draw_rect(framebuffer, center_x, center_y, 100, 100, 0x00FF00);
 
