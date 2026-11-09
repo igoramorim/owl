@@ -17,6 +17,7 @@ void clear_framebuffer(uint32_t *framebuffer, uint32_t color) {
         framebuffer[i] = color;
     }
 }
+
 void put_pixel(uint32_t *framebuffer, uint32_t x, uint32_t y, uint32_t color) {
     if ((x >= W_WIDTH) || (y >= W_HEIGHT)) return;
     if ((x < 0) || (y < 0)) return;
@@ -29,6 +30,14 @@ void swap(int *a, int *b) {
     int tmp = *a;
     *a = *b;
     *b = tmp;
+}
+
+int min(int a, int b) {
+    return a < b ? a : b;
+}
+
+int max(int a, int b) {
+    return a > b ? a : b;
 }
 
 // https://en.wikipedia.org/wiki/Bresenham's_line_algorithm
@@ -84,18 +93,34 @@ void draw_rect(uint32_t *framebuffer, uint32_t center_x, uint32_t center_y, uint
     draw_line(framebuffer, cx, cy, dx, dy, color);
 }
 
+void draw_rect_fill(uint32_t *framebuffer, uint32_t center_x, uint32_t center_y, uint32_t hx, uint32_t hy, uint32_t color) {
+    int ax = center_x - hx;
+    int ay = center_y - hy;
+
+    int bx = center_x + hx;
+    int by = center_y - hy;
+
+    int cx = center_x - hx;
+    int cy = center_y + hy;
+
+    int dx = center_x + hx;
+    int dy = center_y + hy;
+
+    // bounding box
+    int bbminx = min(min(ax, bx), cx);
+    int bbminy = min(min(ay, by), cy);
+    int bbmaxx = max(max(ax, bx), cx);
+    int bbmaxy = max(max(ay, by), cy);
+
+    for (int y = bbminy; y < bbmaxy; y++) {
+        draw_line(framebuffer, bbminx, y, bbmaxx, y, color);
+    }
+}
+
 void draw_triangle(uint32_t *framebuffer, uint32_t ax, uint32_t ay, uint32_t bx, uint32_t by, uint32_t cx, uint32_t cy, uint32_t color) {
     draw_line(framebuffer, ax, ay, bx, by, color);
     draw_line(framebuffer, bx, by, cx, cy, color);
     draw_line(framebuffer, ax, ay, cx, cy, color);
-}
-
-int min(int a, int b) {
-    return a < b ? a : b;
-}
-
-int max(int a, int b) {
-    return a > b ? a : b;
 }
 
 float signed_triangle_area(int ax, int ay, int bx, int by, int cx, int cy) {
@@ -230,10 +255,11 @@ int main(void) {
         int center_y = W_HEIGHT / 2;
         put_pixel(framebuffer, center_x, center_y, 0xFFFFFF);
 
+        draw_rect_fill(framebuffer, center_x, center_y, 100, 100, 0x0000FF);
         draw_circle_fill(framebuffer, center_x, center_y, 100, 0xFF0000);
-        draw_circle(framebuffer, center_x, center_y, 80, 0xFFFFFF);
 
-        draw_rect(framebuffer, center_x, center_y, 100, 100, 0x00FF00);
+        draw_circle(framebuffer, center_x, center_y, 80, 0x00FF00);
+        draw_rect(framebuffer, center_x, center_y, 80, 80, 0xFFFFFF);
 
         // update texture with framebuffer data
         SDL_UpdateTexture(texture, NULL, framebuffer, W_WIDTH * sizeof(uint32_t));
