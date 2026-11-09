@@ -65,6 +65,25 @@ void draw_line(uint32_t *framebuffer, int ax, int ay, int bx, int by, uint32_t c
     }
 }
 
+void draw_rect(uint32_t *framebuffer, uint32_t center_x, uint32_t center_y, uint32_t hx, uint32_t hy, uint32_t color) {
+    int ax = center_x - hx;
+    int ay = center_y - hy;
+
+    int bx = center_x + hx;
+    int by = center_y - hy;
+
+    int cx = center_x - hx;
+    int cy = center_y + hy;
+
+    int dx = center_x + hx;
+    int dy = center_y + hy;
+
+    draw_line(framebuffer, ax, ay, bx, by, color);
+    draw_line(framebuffer, ax, ay, cx, cy, color);
+    draw_line(framebuffer, bx, by, dx, dy, color);
+    draw_line(framebuffer, cx, cy, dx, dy, color);
+}
+
 void draw_triangle(uint32_t *framebuffer, uint32_t ax, uint32_t ay, uint32_t bx, uint32_t by, uint32_t cx, uint32_t cy, uint32_t color) {
     draw_line(framebuffer, ax, ay, bx, by, color);
     draw_line(framebuffer, bx, by, cx, cy, color);
@@ -189,6 +208,8 @@ int main(void) {
         put_pixel(framebuffer, center_x, center_y, 0xFFFFFF);
 
         draw_circle(framebuffer, center_x, center_y, 100, 0xFF0000);
+
+        draw_rect(framebuffer, center_x, center_y, 100, 100, 0x00FF00);
 
         // update texture with framebuffer data
         SDL_UpdateTexture(texture, NULL, framebuffer, W_WIDTH * sizeof(uint32_t));
