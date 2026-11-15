@@ -1,3 +1,4 @@
+#define _USE_MATH_DEFINES
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -9,6 +10,7 @@
 #define W_WIDTH 400
 #define W_HEIGHT 400
 #define FPS 60
+#define FOV 45
 
 static uint32_t framebuffer[W_WIDTH * W_HEIGHT];
 
@@ -72,6 +74,76 @@ void draw_line(uint32_t *framebuffer, int ax, int ay, int bx, int by, uint32_t c
             ierr -= 2 * (bx - ax);
         }
     }
+}
+
+typedef struct {
+    float x, y;
+} Vec2;
+
+typedef struct {
+    float x, y, z;
+} Vec3;
+
+// cube front vertices
+Vec3 vAf = {.x = -2, .y = -0.5, .z = 5};
+Vec3 vBf = {.x = -2, .y = 0.5, .z = 5};
+Vec3 vCf = {.x = -1, .y = 0.5, .z = 5};
+Vec3 vDf = {.x = -1, .y = -0.5, .z = 5};
+
+// cube back vertices
+Vec3 vAb = {.x = -2, .y = -0.5, .z = 6};
+Vec3 vBb = {.x = -2, .y = 0.5, .z = 6};
+Vec3 vCb = {.x = -1, .y = 0.5, .z = 6};
+Vec3 vDb = {.x = -1, .y = -0.5, .z = 6};
+
+Vec2 viewport_to_canvas(float x, float y) {
+    return (Vec2){
+        // divide by two to put the origin in the center
+        .x = x + (W_WIDTH / 2.0),
+        .y = y + (W_HEIGHT / 2.0),
+    };
+}
+
+float deg_to_rad(float deg) {
+    return (deg * 0.5) * (M_PI / 180.0);
+}
+
+Vec2 project(Vec3 v) {
+    float fov_rad = deg_to_rad(FOV);
+    float viewport_distance = (W_WIDTH / 2.0) / tanf(fov_rad);
+
+    float x = v.x * viewport_distance / v.z;
+    float y = v.y * viewport_distance / v.z;
+
+    return viewport_to_canvas(x, y);
+}
+
+void draw_cube() {
+    // front face
+    Vec2 vAfp = project(vAf);
+    Vec2 vBfp = project(vBf);
+    Vec2 vCfp = project(vCf);
+    Vec2 vDfp = project(vDf);
+    draw_line(framebuffer, vAfp.x, vAfp.y, vBfp.x, vBfp.y, 0x0000FF);
+    draw_line(framebuffer, vBfp.x, vBfp.y, vCfp.x, vCfp.y, 0x0000FF);
+    draw_line(framebuffer, vCfp.x, vCfp.y, vDfp.x, vDfp.y, 0x0000FF);
+    draw_line(framebuffer, vDfp.x, vDfp.y, vAfp.x, vAfp.y, 0x0000FF);
+
+    // back face
+    Vec2 vAbp = project(vAb);
+    Vec2 vBbp = project(vBb);
+    Vec2 vCbp = project(vCb);
+    Vec2 vDbp = project(vDb);
+    draw_line(framebuffer, vAbp.x, vAbp.y, vBbp.x, vBbp.y, 0xFF0000);
+    draw_line(framebuffer, vBbp.x, vBbp.y, vCbp.x, vCbp.y, 0xFF0000);
+    draw_line(framebuffer, vCbp.x, vCbp.y, vDbp.x, vDbp.y, 0xFF0000);
+    draw_line(framebuffer, vDbp.x, vDbp.y, vAbp.x, vAbp.y, 0xFF0000);
+
+    // edges
+    draw_line(framebuffer, vAfp.x, vAfp.y, vAbp.x, vAbp.y, 0x00FF00);
+    draw_line(framebuffer, vBfp.x, vBfp.y, vBbp.x, vBbp.y, 0x00FF00);
+    draw_line(framebuffer, vCfp.x, vCfp.y, vCbp.x, vCbp.y, 0x00FF00);
+    draw_line(framebuffer, vDfp.x, vDfp.y, vDbp.x, vDbp.y, 0x00FF00);
 }
 
 void draw_rect(uint32_t *framebuffer, uint32_t center_x, uint32_t center_y, uint32_t hx, uint32_t hy, uint32_t color) {
@@ -251,15 +323,17 @@ int main(void) {
 
         clear_framebuffer(framebuffer, 0x000000);
 
-        int center_x = W_WIDTH / 2;
-        int center_y = W_HEIGHT / 2;
-        put_pixel(framebuffer, center_x, center_y, 0xFFFFFF);
+        // int center_x = W_WIDTH / 2;
+        // int center_y = W_HEIGHT / 2;
+        // put_pixel(framebuffer, center_x, center_y, 0xFFFFFF);
+        //
+        // draw_rect_fill(framebuffer, center_x, center_y, 100, 100, 0x0000FF);
+        // draw_circle_fill(framebuffer, center_x, center_y, 100, 0xFF0000);
+        //
+        // draw_circle(framebuffer, center_x, center_y, 80, 0x00FF00);
+        // draw_rect(framebuffer, center_x, center_y, 80, 80, 0xFFFFFF);
 
-        draw_rect_fill(framebuffer, center_x, center_y, 100, 100, 0x0000FF);
-        draw_circle_fill(framebuffer, center_x, center_y, 100, 0xFF0000);
-
-        draw_circle(framebuffer, center_x, center_y, 80, 0x00FF00);
-        draw_rect(framebuffer, center_x, center_y, 80, 80, 0xFFFFFF);
+        draw_cube();
 
         // update texture with framebuffer data
         SDL_UpdateTexture(texture, NULL, framebuffer, W_WIDTH * sizeof(uint32_t));
