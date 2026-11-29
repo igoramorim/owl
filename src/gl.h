@@ -27,6 +27,7 @@ void draw_line(framebuffer_t *framebuffer, int ax, int ay, int bx, int by, uint3
 
 void draw_triangle(framebuffer_t *framebuffer, uint32_t ax, uint32_t ay, uint32_t bx, uint32_t by, uint32_t cx, uint32_t cy, uint32_t color);
 void draw_triangle_fill(framebuffer_t *framebuffer, uint32_t ax, uint32_t ay, uint32_t bx, uint32_t by, uint32_t cx, uint32_t cy, uint32_t color);
+void draw_triangle_fill_grad(framebuffer_t *framebuffer, uint32_t ax, uint32_t ay, uint32_t color_a, uint32_t bx, uint32_t by, uint32_t color_b, uint32_t cx, uint32_t cy, uint32_t color_c);
 
 void draw_circle(framebuffer_t *framebuffer, uint32_t cx, uint32_t cy, uint32_t r, uint32_t color);
 void draw_circle_fill(framebuffer_t *framebuffer, uint32_t cx, uint32_t cy, uint32_t r, uint32_t color);

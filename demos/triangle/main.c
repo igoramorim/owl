@@ -70,7 +70,8 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
     int cy = center_y + 150;
 
     draw_triangle(&framebuffer, ax, ay, bx, by, cx, cy, 0xFF0000);
-    draw_triangle_fill(&framebuffer, ax, ay + 50, bx + 50, by - 25, cx - 50, cy - 25, 0x00FF00);
+    draw_triangle_fill(&framebuffer, ax, ay + 50, bx + 50, by - 25, cx - 50, cy - 25, 0x2E2E2E);
+    draw_triangle_fill_grad(&framebuffer, ax, ay + 100, 0xFF0000, bx + 75, by - 50, 0x00FF00, cx - 75, cy - 50, 0x0000FF);
 
     // ############################################################################################
     // End drawing to framebuffer

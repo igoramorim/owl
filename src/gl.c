@@ -130,6 +130,45 @@ void draw_triangle_fill(framebuffer_t *framebuffer, uint32_t ax, uint32_t ay, ui
     }
 }
 
+void draw_triangle_fill_grad(framebuffer_t *framebuffer, uint32_t ax, uint32_t ay, uint32_t color_a, uint32_t bx, uint32_t by, uint32_t color_b, uint32_t cx, uint32_t cy, uint32_t color_c) {
+    // bounding box
+    int bbminx = min(min(ax, bx), cx);
+    int bbminy = min(min(ay, by), cy);
+    int bbmaxx = max(max(ax, bx), cx);
+    int bbmaxy = max(max(ay, by), cy);
+
+    float total_area = signed_triangle_area(ax, ay, bx, by, cx, cy);
+
+    for (int x = bbminx; x <= bbmaxx; x++) {
+        for (int y = bbminy; y <= bbmaxy; y++) {
+            // https://en.wikipedia.org/wiki/Barycentric_coordinate_system
+            float alpha = signed_triangle_area(x, y, bx, by, cx, cy) / total_area;
+            float beta = signed_triangle_area(x, y, cx, cy, ax, ay) / total_area;
+            float gamma = signed_triangle_area(x, y, ax, ay, bx, by) / total_area;
+            if (alpha < 0 || beta < 0 || gamma < 0) continue; // do not draw pixel outside the triangle
+
+            uint32_t car = (color_a >> 16) & 0xFF;
+            uint32_t cag = (color_a >> 8) & 0xFF;
+            uint32_t cab = color_a & 0xFF;
+
+            uint32_t cbr = (color_b >> 16) & 0xFF;
+            uint32_t cbg = (color_b >> 8) & 0xFF;
+            uint32_t cbb = color_b & 0xFF;
+
+            uint32_t ccr = (color_c >> 16) & 0xFF;
+            uint32_t ccg = (color_c >> 8) & 0xFF;
+            uint32_t ccb = color_c & 0xFF;
+
+            uint32_t r = (alpha * car) + (beta * cbr) + (gamma * ccr);
+            uint32_t g = (alpha * cag) + (beta * cbg) + (gamma * ccg);
+            uint32_t b = (alpha * cab) + (beta + cbb) + (gamma * ccb);
+
+            uint32_t color = (r << 16) | (g << 8) | b;
+            put_pixel(framebuffer, x, y, color);
+        }
+    }
+}
+
 void draw_circle(framebuffer_t *framebuffer, uint32_t cx, uint32_t cy, uint32_t r, uint32_t color) {
     // https://en.wikipedia.org/wiki/Midpoint_circle_algorithm
     int x = 0;
