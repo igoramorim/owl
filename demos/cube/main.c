@@ -129,9 +129,9 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
         Vec3 vb = vertices[faces[f * 3 + 1]];
         Vec3 vc = vertices[faces[f * 3 + 2]];
 
-        Vec2 a = project(camera, translate(rotate_z(rotate_x(rotate_y(va, angle), angle), angle), translation));
-        Vec2 b = project(camera, translate(rotate_z(rotate_x(rotate_y(vb, angle), angle), angle), translation));
-        Vec2 c = project(camera, translate(rotate_z(rotate_x(rotate_y(vc, angle), angle), angle), translation));
+        Vec3 a = project(camera, translate(rotate_z(rotate_x(rotate_y(va, angle), angle), angle), translation));
+        Vec3 b = project(camera, translate(rotate_z(rotate_x(rotate_y(vb, angle), angle), angle), translation));
+        Vec3 c = project(camera, translate(rotate_z(rotate_x(rotate_y(vc, angle), angle), angle), translation));
 
         draw_triangle(&framebuffer, a.x, a.y, b.x, b.y, c.x, c.y, 0xFF0000);
     }

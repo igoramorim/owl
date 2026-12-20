@@ -1,3 +1,5 @@
+#include <float.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -30,6 +32,32 @@ void clear_framebuffer(framebuffer_t *framebuffer, uint32_t color) {
     int size = framebuffer->width * framebuffer->height;
     for (int i = 0; i < size; i++) {
         framebuffer->data[i] = color;
+    }
+}
+
+zbuffer_t create_zbuffer(uint32_t width, uint32_t height) {
+    zbuffer_t zbuffer;
+    zbuffer.width = width;
+    zbuffer.height = height;
+    zbuffer.data = malloc(width * height * sizeof(float));
+
+    for (int i = 0; i < width * height; i++) {
+        zbuffer.data[i] = -FLT_MAX;
+    }
+
+    return zbuffer;
+}
+
+void destroy_zbuffer(zbuffer_t *zbuffer) {
+    if (zbuffer != NULL && zbuffer->data != NULL) {
+        free(zbuffer->data);
+    }
+}
+
+void clear_zbuffer(zbuffer_t *zbuffer) {
+    int size = zbuffer->width * zbuffer->height;
+    for (int i = 0; i < size; i++) {
+        zbuffer->data[i] = -FLT_MAX;
     }
 }
 
@@ -256,5 +284,35 @@ void draw_rect_fill(framebuffer_t *framebuffer, uint32_t center_x, uint32_t cent
 
     for (int y = bbminy; y < bbmaxy; y++) {
         draw_line(framebuffer, bbminx, y, bbmaxx, y, color);
+    }
+}
+
+void rasterize(framebuffer_t *framebuffer, zbuffer_t *zbuffer, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, uint32_t color) {
+    // bounding box
+    int bbminx = max(0, min(min(ax, bx), cx));
+    int bbminy = max(0, min(min(ay, by), cy));
+    int bbmaxx = min(framebuffer->width - 1, max(max(ax, bx), cx));
+    int bbmaxy = min(framebuffer->height - 1, max(max(ay, by), cy));
+
+    float total_area = signed_triangle_area(ax, ay, bx, by, cx, cy);
+    // backface culling: triangles with negative area are behind
+    // and do not draw triangles that cover less than a pixel
+    if (fabsf(total_area) < 1.0f) return;
+
+    for (int x = bbminx; x <= bbmaxx; x++) {
+        for (int y = bbminy; y <= bbmaxy; y++) {
+            // https://en.wikipedia.org/wiki/Barycentric_coordinate_system
+            float alpha = signed_triangle_area(x, y, bx, by, cx, cy) / total_area;
+            float beta = signed_triangle_area(x, y, cx, cy, ax, ay) / total_area;
+            float gamma = signed_triangle_area(x, y, ax, ay, bx, by) / total_area;
+            if (alpha < 0 || beta < 0 || gamma < 0) continue; // do not draw pixel outside the triangle
+
+            float z = (alpha * az) + (beta * bz) + (gamma * cz);
+            // discard pixels that the depth (z) is less than the one we already have
+            if (z < zbuffer->data[zbuffer->width * y + x]) continue;
+
+            zbuffer->data[zbuffer->width * y + x] = z;
+            put_pixel(framebuffer, x, y, color);
+        }
     }
 }

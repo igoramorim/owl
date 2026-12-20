@@ -20,7 +20,7 @@ camera_t create_camera(uint32_t width, uint32_t height);
 // Functions
 // ################################################################################################
 
-Vec2 viewport_to_canvas(camera_t cam, float x, float y);
-Vec2 project(camera_t cam, Vec3 v);
+Vec3 viewport_to_canvas(camera_t cam, float x, float y, float z);
+Vec3 project(camera_t cam, Vec3 v);
 
 #endif

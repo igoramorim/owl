@@ -17,6 +17,16 @@ framebuffer_t create_framebuffer(uint32_t width, uint32_t height, uint32_t color
 void destroy_framebuffer(framebuffer_t *framebuffer);
 void clear_framebuffer(framebuffer_t *framebuffer, uint32_t color);
 
+typedef struct {
+    uint32_t width;
+    uint32_t height;
+    float *data;
+} zbuffer_t;
+
+zbuffer_t create_zbuffer(uint32_t width, uint32_t height);
+void destroy_zbuffer(zbuffer_t *zbuffer);
+void clear_zbuffer(zbuffer_t *zbuffer);
+
 // ################################################################################################
 // Drawing Functions
 // ################################################################################################
@@ -34,5 +44,7 @@ void draw_circle_fill(framebuffer_t *framebuffer, uint32_t cx, uint32_t cy, uint
 
 void draw_rect(framebuffer_t *framebuffer, uint32_t center_x, uint32_t center_y, uint32_t hx, uint32_t hy, uint32_t color);
 void draw_rect_fill(framebuffer_t *framebuffer, uint32_t center_x, uint32_t center_y, uint32_t hx, uint32_t hy, uint32_t color);
+
+void rasterize(framebuffer_t *framebuffer, zbuffer_t *zbuffer, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, uint32_t color);
 
 #endif
